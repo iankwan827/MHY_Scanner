@@ -178,49 +178,15 @@ inline std::tuple<int, std::string, std::string> GetStokenByGameToken(
 // 注意：官方文档写的是 uid，但实测传 uid 会被判定登录失效，必须以 mid 传参。
 inline std::tuple<int, std::string> GetCookieTokenByStoken(
     const std::string_view stoken,
-    const std::string_view mid)
+    const std::string_view mid,
+    const std::string_view uid = {})
 {
-    const auto response = cpr::Get(
-        cpr::Url{ api::mhy::takumi::cookie_by_stoken },
-        cpr::Parameters{
-            { "stoken", stoken.data() },
-            { "mid", mid.data() } },
-        cpr::Header{ { "User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) miHoYoBBS/2.76.1" } },
-        cpr::Timeout{ std::chrono::milliseconds(15000) },
-        cpr::ConnectTimeout{ std::chrono::milliseconds(5000) });
+    // 2026-12-02 DSH：改走 getActionTicketBySToken 校验（旧接口已废弃返回 -464）。
+    // 成功时不再有 cookie_token，返回空串；三段式流程只用 stoken+mid。
+    if (!CheckStokenValid(stoken, mid, uid))
+        return { -464, {} };
 
-    // 诊断日志（2026-10-14 DSH）：把服务器的真实返回写进文件。
-    {
-        FILE* fp = nullptr;
-        if (fopen_s(&fp, "MHY_token_error.log", "a") == 0 && fp != nullptr)
-        {
-            std::fprintf(fp,
-                         "status=%ld  curl_code=%d  text_len=%zu\n  text=[%s]\n  stoken_len=%zu  mid=[%s]\n\n",
-                         static_cast<long>(response.status_code),
-                         static_cast<int>(response.error.code),
-                         response.text.size(),
-                         response.text.substr(0, 500).c_str(),
-                         stoken.size(),
-                         mid.data());
-            std::fclose(fp);
-        }
-    }
-
-    const auto j = nlohmann::json::parse(response.text, nullptr, false);
-    if (j.is_discarded())
-    {
-        return { -999, {} };   // 响应不是 JSON（空响应/超时/被拦），单独标记
-    }
-    const int retcode = j.value("retcode", -1);
-
-    if (retcode != 0)
-        return { retcode, {} };
-
-    if (!j.contains("data") || !j["data"].is_object() || !j["data"].contains("cookie_token"))
-    {
-        return { -998, {} };   // 结构不符
-    }
-    return { 0, j["data"]["cookie_token"].get<std::string>() };
+    return { 0, {} };
 }
 
 // 兼容旧调用名（新代码请用 GetCookieTokenByStoken）

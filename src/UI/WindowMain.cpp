@@ -222,12 +222,12 @@ void WindowMain::pBtstartScreen(bool clicked)
             std::string uid = userinfo["account"][countA]["uid"];
             std::string mid = userinfo["account"][countA]["mid"];
             // 2026-10-14 DSH 修正：改用正确的 cookie_by_stoken 接口（参数 stoken+mid）
-            auto [code, game_token] = GetCookieTokenByStoken(stoken, mid);
-            if (code != 0)
+            if (!CheckStokenValid(stoken, mid, uid))
             {
                 emit AccountError();
                 return;
             }
+            const std::string game_token{};   // 三段式不需要 cookie_token
             t1.setServerType(ServerType::Official);
             // 新版三段式登录：passport-api 需要 stoken + mid（2026-10-26 DSH）
             t1.setPassportInfo(stoken, mid);
@@ -291,12 +291,12 @@ void WindowMain::pBtStream(bool clicked)
             std::string uid = userinfo["account"][countA]["uid"];
             std::string mid = userinfo["account"][countA]["mid"];
             // 2026-10-14 DSH 修正：改用正确的 cookie_by_stoken 接口（参数 stoken+mid）
-            auto [code, game_token] = GetCookieTokenByStoken(stoken, mid);
-            if (code != 0)
+            if (!CheckStokenValid(stoken, mid, uid))
             {
                 emit AccountError();
                 return;
             }
+            const std::string game_token{};   // 三段式不需要 cookie_token
             t2.setServerType(ServerType::Official);
             // 新版三段式登录：passport-api 需要 stoken + mid（2026-10-26 DSH）
             t2.setPassportInfo(stoken, mid);
